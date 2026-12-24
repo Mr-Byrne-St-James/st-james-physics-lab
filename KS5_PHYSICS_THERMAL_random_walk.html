@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142c46">
+<title>Random Walk • St James Physics Lab</title>
+<style>
+:root{color-scheme:light;--navy:#142c46;--muted:#53667b;--blue:#147a9b;--curve:#bf542b;--line:#d9e3eb;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#eef3f7;color:var(--navy);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1060px;margin:auto;padding:20px 22px 28px}
+header{display:flex;align-items:center;gap:11px;color:var(--navy);font-weight:750;font-size:14px;letter-spacing:.015em;margin-bottom:20px}.mark{width:30px;height:30px;background:var(--navy);display:grid;place-items:center;border-radius:7px;color:white;font:700 16px Georgia,serif}
+h1{font-size:clamp(27px,4vw,40px);letter-spacing:-.035em;line-height:1.1;margin:0 0 7px}p{margin:0;color:var(--muted)}.intro{margin-bottom:16px}.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 18px #23435c0a;padding:20px}
+.controls{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:13px}button{min-width:140px;border:0;border-radius:10px;padding:11px 22px;min-height:48px;background:var(--navy);color:white;font-size:16px;font-weight:700;line-height:1.3;font-family:inherit;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:9px}button:hover{background:#264969}button:focus-visible{outline:3px solid #278fba;outline-offset:3px}.stat{flex:1;min-width:130px}.stat strong{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2;display:block}.stat small{display:block;color:var(--muted);font-size:12px;font-weight:650}.progress{height:5px;background:#e6edf2;border-radius:8px;overflow:hidden;margin-top:7px}.progress span{height:100%;display:block;background:var(--blue);width:0}
+.legend{display:flex;align-items:center;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0 2px}.legend i{display:inline-block;vertical-align:middle;margin-right:6px}.block-key{height:13px;width:14px;background:#147a9b;border-radius:2px}.curve-key{width:22px;height:0;border-top:3px solid var(--curve);border-radius:3px}
+canvas{display:block;width:100%;height:clamp(320px,48vw,475px);touch-action:pan-y}.formula{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:13px;margin-top:4px;font-size:13px}.formula strong{color:var(--navy)}.formula .eq{font:italic 23px Georgia,serif;white-space:nowrap;color:var(--curve)}.note{font-size:13px;margin-top:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:600px){main{padding:14px 10px 22px}.panel{padding:12px;border-radius:13px}.controls{gap:12px}button{min-width:105px;padding:10px 14px}.stat{min-width:100px}.stat strong{font-size:20px}.legend{gap:10px;font-size:11px}.formula{align-items:flex-start;flex-wrap:wrap}.formula .eq{font-size:20px}canvas{height:360px}header{margin-bottom:16px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="mark" aria-hidden="true">SJ</span> St James Physics Lab</header>
+<section class="intro"><h1>Random walk</h1><p>100 random steps left or right. Repeat 5,000 times and watch the Gaussian distribution emerge.</p></section>
+<section class="panel" aria-label="Random walk simulation">
+<div class="controls">
+<button id="start" type="button"><span id="symbol" aria-hidden="true">▶</span><span id="buttonText">Start</span></button>
+<div class="stat"><small>Walks completed</small><strong id="count">0 / 5,000</strong><div class="progress" role="progressbar" aria-label="Walks completed" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0" id="progress"><span id="fill"></span></div></div>
+<div class="stat"><small>Last final displacement</small><strong id="last">—</strong></div>
+</div>
+<div class="legend"><span><i class="block-key"></i>Random walk results</span><span><i class="curve-key"></i>Gaussian prediction after 5,000 walks</span></div>
+<canvas id="graph" role="img" aria-label="Histogram of final displacements with theoretical Gaussian curve. Left axis is frequency; right axis is e to the minus x squared.">Random walk histogram with Gaussian reference curve.</canvas>
+<div class="formula"><p><strong>Horizontal axis:</strong> <em>x</em> = final displacement ÷ √200.<br>Each walk starts at zero and moves ±1 with equal probability.</p><span class="eq">y = e<sup>−x²</sup></span></div>
+<p class="note" id="note">The blue blocks accumulate towards the fixed orange prediction. Each full block represents five walks with the same final position.</p>
+<div class="sr-only" id="status" role="status" aria-live="polite"></div>
+</section>
+</main>
+<script>
+'use strict';
+const STEPS=100, TOTAL=5000, SCALE=Math.sqrt(2*STEPS), BIN=2/SCALE;
+const PEAK=TOTAL*BIN/Math.sqrt(Math.PI), XMAX=4.15;
+const colors={grid:'#e7edf2',axis:'#8da1b3',text:'#53667b',navy:'#142c46',blue:'#147a9b',latest:'#55becb',orange:'#bf542b'};
+const canvas=document.querySelector('#graph'), ctx=canvas.getContext('2d');
+const start=document.querySelector('#start'), count=document.querySelector('#count'), last=document.querySelector('#last'), fill=document.querySelector('#fill'), progress=document.querySelector('#progress'), buttonText=document.querySelector('#buttonText'), symbol=document.querySelector('#symbol'), status=document.querySelector('#status'), note=document.querySelector('#note');
+let bins=new Uint32Array(STEPS+1), n=0, lastD=null, state='idle', activeMs=0, previous=null, raf=0, outside=0;
+function walk(){let d=0;for(let i=0;i<STEPS;i++)d+=Math.random()<0.5?-1:1;bins[(d+STEPS)/2]++;n++;lastD=d;if(Math.abs(d/SCALE)>XMAX)outside++;}
+function update(){count.textContent=n.toLocaleString('en-GB')+' / 5,000';last.textContent=lastD===null?'—':(lastD>0?'+':'')+lastD;fill.style.width=(n/TOTAL*100)+'%';progress.setAttribute('aria-valuenow',n);}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(window.devicePixelRatio||1,3);if(!w||!h)return;
+ const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const compact=w<500, L=compact?43:65,R=w-(compact?48:73),T=38,B=h-54;
+ const YMAX=Math.max(PEAK*1.28,Math.max(...bins)*1.08);
+ const px=x=>L+(x+XMAX)/(2*XMAX)*(R-L),py=y=>B-y/YMAX*(B-T);
+ const font=compact?11:13;ctx.font=font+'px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textBaseline='middle';
+ ctx.fillStyle=colors.navy;ctx.font='600 '+font+'px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';ctx.fillText('Frequency',L,14);ctx.textAlign='right';ctx.fillStyle=colors.orange;ctx.fillText('e⁻ˣ²',R,14);
+ ctx.font=font+'px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+ for(let v=0;v<=YMAX;v+=100){const y=py(v);ctx.strokeStyle=colors.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.textAlign='right';ctx.fillStyle=colors.text;ctx.fillText(v.toString(),L-7,y);}
+ for(let q=0;q<=1.0001;q+=0.25){const y=py(q*PEAK);ctx.strokeStyle=colors.orange;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(R,y);ctx.lineTo(R+5,y);ctx.stroke();ctx.fillStyle=colors.orange;ctx.textAlign='left';ctx.fillText(q.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),R+8,y);}
+ ctx.strokeStyle=colors.axis;ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,B);ctx.lineTo(R,B);ctx.lineTo(R,T);ctx.stroke();
+ for(let x=-4;x<=4;x++){let p=px(x);ctx.strokeStyle=colors.axis;ctx.beginPath();ctx.moveTo(p,B);ctx.lineTo(p,B+5);ctx.stroke();ctx.fillStyle=colors.text;ctx.textAlign='center';ctx.fillText(String(x).replace('-','−'),p,B+18);}
+ ctx.fillStyle=colors.navy;ctx.font='600 '+font+'px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='center';ctx.fillText('Normalised final displacement, x',(L+R)/2,h-12);
+ ctx.save();ctx.beginPath();ctx.rect(L,T,R-L,B-T);ctx.clip();
+ const blockW=Math.max(1,(R-L)*BIN/(2*XMAX)-1.4);
+ for(let i=0;i<bins.length;i++){
+  const d=2*i-STEPS,x=d/SCALE;if(Math.abs(x)>XMAX+BIN/2)continue;
+  const c=bins[i],left=px(x)-blockW/2;
+  for(let j=0;j<c;j+=5){const top=py(Math.min(j+5,c)),bottom=py(j),gap=bottom-top>2?0.7:0;
+   ctx.fillStyle=d===lastD&&j+5>=c?colors.latest:colors.blue;ctx.fillRect(left,top,blockW,Math.max(.15,bottom-top-gap));}
+ }
+ ctx.beginPath();for(let i=0;i<=450;i++){let x=-XMAX+i*2*XMAX/450,y=PEAK*Math.exp(-x*x);if(!i)ctx.moveTo(px(x),py(y));else ctx.lineTo(px(x),py(y));}
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=4.8;ctx.lineJoin='round';ctx.stroke();ctx.strokeStyle=colors.orange;ctx.lineWidth=2.6;ctx.stroke();ctx.restore();
+}
+function targetAt(ms){const s=ms/1000;if(s<2)return Math.floor(s*12);if(s<7)return Math.floor(24+(s-2)*125);return Math.min(TOTAL,Math.floor(649+(s-7)*365));}
+function loop(t){if(state!=='running')return;if(previous!==null)activeMs+=Math.min(t-previous,80);previous=t;const target=targetAt(activeMs);while(n<target)walk();update();draw();if(n>=TOTAL){state='done';buttonText.textContent='Restart';symbol.textContent='↻';note.textContent='Simulation complete. The remaining differences from the orange curve are mainly random sampling fluctuations, plus the small binomial-to-Gaussian approximation.'+(outside?' '+outside+' result(s) outside the plotted range.':'');status.textContent='5,000 walks complete.';return;}raf=requestAnimationFrame(loop);}
+function reset(){bins.fill(0);n=0;lastD=null;activeMs=0;outside=0;previous=null;note.textContent='The blue blocks accumulate towards the fixed orange prediction. Each full block represents five walks with the same final position.';update();draw();}
+start.addEventListener('click',()=>{if(state==='running'){state='paused';cancelAnimationFrame(raf);buttonText.textContent='Resume';symbol.textContent='▶';status.textContent='Paused at '+n+' walks.';return;}if(state==='done')reset();state='running';previous=null;buttonText.textContent='Pause';symbol.textContent='Ⅱ';status.textContent='Simulation running.';raf=requestAnimationFrame(loop);});
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe(canvas);
+window.addEventListener('resize', draw);update();draw();
+</script>
+</body>
+</html>
