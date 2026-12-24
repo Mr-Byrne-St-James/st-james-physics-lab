@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>From random walks to molecular speeds · St James Physics Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f6;color:#122d43;font:16px/1.42 system-ui,-apple-system,sans-serif;--teal:#006e70;--rust:#ad421c;--edge:#d7e3e9}
+main{max-width:1100px;margin:auto;padding:18px}a{color:var(--teal);text-decoration:none;font-weight:700;font-size:14px}h1{font-size:clamp(25px,4vw,39px);letter-spacing:-.04em;line-height:1.1;margin:12px 0 7px}p{margin:5px 0}header{margin-bottom:17px}header p{color:#425c71}
+section,details{background:white;border-radius:17px;border:1px solid var(--edge);padding:17px;margin-top:12px}
+.hero>*,.lesson>*,.shellbox>*{min-width:0}.hero{background:#102c41;color:white;border:0;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}.eyebrow{font-size:12px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}#formula{text-transform:none;letter-spacing:0;font-size:17px}.hero .eyebrow{color:#a8c5d5}.hero p{font-size:14px;color:#c3d8e5}
+canvas{display:block;width:100%;min-width:0;height:clamp(230px,30vw,330px)}#trace{height:104px}.values,.toolbar,.keys,.tabs,.choices,.metrics,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.values{justify-content:space-between;font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}
+.values span:nth-child(1){color:#65ebcd}.values span:nth-child(2){color:#ffbf75}.values span:nth-child(3){color:#c2b2ff}
+#result{font-size:clamp(22px,3vw,30px);font-weight:700;font-variant-numeric:tabular-nums}.toolbar{margin-top:12px}button,select{font:inherit;font-weight:650;cursor:pointer;color:inherit;min-height:44px;border:1px solid var(--edge);background:white;border-radius:10px;padding:8px 13px;touch-action:manipulation}button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #e68036;outline-offset:2px}#run{background:#62e6c5;color:#082f36;min-width:108px;border:none}#reset{background:none;border-color:#648297;font-size:14px}#total{font-size:14px;font-variant-numeric:tabular-nums}.tabs{padding:4px;border-radius:12px;background:#edf3f6;gap:3px;flex:1}.tabs button{background:none;border:none;font-size:14px;flex:auto;padding:6px 8px;white-space:nowrap}.tabs [aria-pressed=true]{color:white;background:var(--teal)}
+.row{justify-content:space-between;margin-bottom:10px}label{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}select{font-size:16px;padding:6px}input{width:19px;height:19px;accent-color:var(--teal);margin:0}h2{margin:0;font-size:19px;letter-spacing:-.025em}.keys{font-size:13px;color:#486277;gap:14px}.keys label{min-height:36px}.keys span:before{content:"";display:inline-block;background:#088d8e;width:12px;height:12px;border-radius:2px;margin-right:6px}.theory{color:var(--rust)}.metrics{border-top:1px solid var(--edge);padding-top:12px;align-items:stretch;gap:4px}.metrics div{flex:1;min-width:0;font-size:13px;color:#465d70}.metrics b{display:block;font-size:clamp(17px,2.7vw,23px);color:#123049;font-variant-numeric:tabular-nums}.metrics div:last-child b{color:var(--rust)}#insight{margin-top:12px;background:#eaf7f5;padding:12px;border-radius:10px;font-size:15px}.small{font-size:13px;color:#506679}summary{cursor:pointer;font-weight:700;min-height:30px}.choices{margin:12px 0}.choices button{font-size:14px}.choices [aria-pressed=true]{background:#14354d;color:white}#feedback{font-weight:600;color:var(--teal)}.eq{font:21px/1.7 Georgia,serif;overflow-wrap:anywhere}details p{margin:12px 0}.lesson{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}footer{margin:14px 0}
+@media(max-width:740px){main{padding:10px}.lesson,.hero{grid-template-columns:1fr;gap:0}section,details{padding:12px}.hero{gap:12px}#trace{height:78px}#run{min-width:90px}.toolbar{gap:8px}#total{font-size:12px}.tabs{flex-basis:100%}.tabs button{font-size:13px;padding:5px 3px}.metrics div{font-size:12px}.values{font-size:13px}.hero p{font-size:13px}.row{gap:6px}.keys{gap:10px}h2{font-size:17px}header{margin-bottom:10px}header p{font-size:15px}}
+.shellbox{background:#edf7f6;border-radius:10px;padding:10px;display:grid;grid-template-columns:40% 1fr;gap:10px;align-items:center}.shellbox canvas{height:140px}.shellbox input{display:block;width:100%;height:36px}.shellbox b{font-size:14px;color:var(--teal)}
+</style>
+<main>
+<header><a href="./">‹ St James Physics Lab</a><h1>From random walks to molecular speeds</h1><p>Each velocity component is most likely to be near zero. Why are so few molecules nearly stationary?</p></header>
+<section class="hero"><div><div class="eyebrow" id="walkLabel">Three independent walks · 100 steps</div>
+<canvas id="trace" role="img" aria-label="Three velocity components changing with each random step"></canvas><div class="values"><span id="vx"></span><span id="vy"></span><span id="vz"></span></div></div>
+<div><div class="eyebrow" id="formula"></div><div id="result"></div><p id="message">Press Start to follow the first molecule. The simulation then speeds up.</p><div class="toolbar"><button id="run">▶ Start</button><button id="reset">Reset</button><span id="total"></span></div></div></section>
+<section><div class="row"><div class="tabs" role="group" aria-label="Quantity plotted"><button data-mode="0">Signed vₓ</button><button data-mode="1">1D speed</button><button data-mode="2">2D speed</button><button data-mode="3">3D speed</button></div>
+<label>Gas <select id="gas"><option value="28.014">N₂</option><option value="4.0026">He</option><option value="32">O₂</option></select></label>
+<label>Temperature <select id="temp"><option>150 K</option><option selected>300 K</option><option>600 K</option><option>1200 K</option></select></label></div>
+<div class="row"><h2 id="title"></h2><div class="keys"><span>Simulated</span><label class="theory"><input type="checkbox" id="theory" checked>Show theory</label></div></div>
+<canvas id="plot" role="img" aria-label="Histogram of speeds and the theoretical distribution"></canvas>
+<div class="metrics"><div>Measured mean<b id="mean"></b></div><div>Measured RMS<b id="rms"></b></div><div id="expected">Predicted RMS<b id="prediction"></b></div></div>
+<p class="small" id="units"></p><p id="insight"></p></section>
+<div class="lesson"><section><div class="row"><h2>Predict, then test</h2><span id="qnum" class="small"></span></div><p id="question"></p><div class="choices" id="answers"></div><p id="feedback" role="status"></p><button id="next" hidden>Next question →</button></section>
+<details><summary>Where does the v² come from?</summary>
+<p>Imagine each molecule as a point in velocity space. The coordinates are its three velocity components. Its distance from the origin is its speed.</p>
+<p>For equal narrow speed intervals Δv, the available space grows with the number of dimensions.</p>
+<p><b>1D</b> · Two intervals of total length 2Δv<br><b>2D</b> · A ring of area ≈ 2πv Δv<br><b>3D</b> · A shell of volume ≈ 4πv² Δv</p>
+<div class="shellbox"><canvas id="shell" role="img" aria-label="A sphere in velocity space with a variable radius"></canvas><div><label for="radius">Speed relative to the dashed sphere</label><input type="range" id="radius" min="0.5" max="3" step="0.1" value="2"><b id="ratio"></b></div></div>
+<p>At twice the speed, the shell has four times as much volume. The probability per unit volume decreases with speed. Together these effects produce the peak.</p>
+<div class="eq">f(v) ∝ v² exp(−mv² / 2kT)</div>
+<p>Here m is the mass of one molecule and k is Boltzmann’s constant. In 3D the most probable speed is √(2kT/m), the mean is √(8kT/πm) and the RMS speed is √(3kT/m).</p></details></div>
+<details><summary>How the simulation works</summary><p>Each walk adds 100 independent random changes to a velocity component. Each change has a random sign and a uniformly distributed magnitude. The sum is approximately Gaussian by the central limit theorem. This models the equilibrium distribution of an ideal gas. The steps do not represent individual molecular collisions.</p>
+<p>Each component has standard deviation σ = √(RT/M), where M is molar mass in kg/mol. Switching gas or temperature rescales the same random sample. Switching dimensions uses the same x, y and z values. Reset generates fresh walks when you start again.</p>
+<p>A bar shows the percentage of completed molecules in a bin. The line shows the theoretical probability density multiplied by the bin width and 100. The horizontal scale stays fixed across temperatures for each gas. At high temperatures some molecules may pass the axis limits. They are included in the statistics. RMS means the square root of the mean of the squared values.</p></details>
+<footer class="small">St James Physics Lab · KS5 Thermal Physics</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),max=20000,steps=100,walk=new Float64Array(303),data=new Float64Array(3*max),col=['#65ebcd','#ffbf75','#c2b2ff'],modes=['Signed velocity component','Speed in one dimension','Speed in two dimensions','Maxwell–Boltzmann speeds'],form=['vₓ','v = |vₓ|','v = √(vₓ² + vᵧ²)','v = √(vₓ² + vᵧ² + v<sub>z</sub>²)'];
+let traceTime=-1000;let mode=3,n=0,step=0,running=false,elapsed=0,prev=0,frame=0,question=0;
+const sigma=()=>Math.sqrt(8314.462618*parseInt($('temp').value)/+$('gas').value);
+function sample(){for(let i=3;i<303;i++)walk[i]=walk[i-3]+(2*Math.random()-1)*Math.sqrt(3/steps)}
+function save(){data.set(walk.subarray(300),3*n);n++;step=100}
+function velocity(x,y,z){return mode===0?x:mode===1?Math.abs(x):mode===2?Math.hypot(x,y):Math.hypot(x,y,z)}
+function density(u){let g=Math.exp(-u*u/2);return g*[1/Math.sqrt(2*Math.PI),Math.sqrt(2/Math.PI),u,Math.sqrt(2/Math.PI)*u*u][mode]}
+function surface(id){let c=$(id),w=c.clientWidth,h=c.clientHeight,s=Math.min(3,window.devicePixelRatio||1);if(c.width!==Math.round(s*w)||c.height!==Math.round(s*h)){c.width=Math.round(w*s);c.height=Math.round(h*s)}let g=c.getContext('2d');g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,w,h);return [g,w,h]}
+function line(g,x,y,a,b,color,width=1){g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+function trace(){
+ const [g,w,h]=surface('trace'),s=sigma(),pos=step*3;
+ let extent=2;for(let i=0;i<=pos+2;i++)extent=Math.max(extent,Math.abs(walk[i]));
+ const X=i=>6+(w-12)*i/100,Y=v=>h/2-v*(h/2-7)/extent;
+ for(let j=0;j<=100;j+=25)line(g,X(j),4,X(j),h-4,'#24485f');line(g,0,h/2,w,h/2,'#507085');
+ for(let j=0;j<3;j++){g.beginPath();for(let i=0;i<=step;i++)g.lineTo(X(i),Y(walk[3*i+j]));g.strokeStyle=col[j];g.lineWidth=2;g.stroke();g.beginPath();g.arc(X(step),Y(walk[pos+j]),3.5,0,7);g.fillStyle=col[j];g.fill();$(['vx','vy','vz'][j]).innerHTML=['vₓ','vᵧ','v<sub>z</sub>'][j]+' = '+Math.round(walk[pos+j]*s)}
+ $('formula').innerHTML=form[mode];$('result').textContent=Math.round(s*velocity(...walk.slice(pos,pos+3)))+' m/s';
+ $('walkLabel').textContent='Three walks · step '+step+' of 100';
+ $('total').textContent=n.toLocaleString('en-GB')+' / 20,000';
+ $('message').textContent=n===max?'Try another dimension with the same molecules.':n>=2?'Showing a sample molecule. All components are in m/s.':(running||step)?'Each coloured line tracks one velocity component in m/s.':'Press Start to follow the first molecule. The simulation then speeds up.';
+}
+function plot(){
+ const [g,w,h]=surface('plot'),s=sigma(),signed=mode===0,ref=s*Math.sqrt(300/parseInt($('temp').value)),dx=ref/7,lo=signed?-36:0,hi=signed?36:38,bins=new Uint32Array(hi-lo),theory=$('theory').checked;
+ let sum=0,sq=0,off=0;
+ for(let j=0;j<n*3;j+=3){let v=s*velocity(data[j],data[j+1],data[j+2]),i=Math.floor(v/dx)-lo;if(i>=0&&i<bins.length)bins[i]++;else off++;sum+=v;sq+=v*v}
+ let L=40,R=w-10,T=21,B=h-44,P=(R-L)/bins.length;
+ let peak=[.399,.798,.607,.588][mode]*dx/s*100,limit=Math.max(peak*1.17,100*Math.max(...bins)/Math.max(1,n)*1.08),tick=[.5,1,2,2.5,4,5,10,20,25,30].find(x=>x*4>=limit)||30;
+ const X=i=>L+(i-lo)*P,Y=p=>B-p*(B-T)/(4*tick);
+ g.fillStyle='#445e70';g.font='12px system-ui,sans-serif';g.textAlign='left';g.fillText('Molecules per bin (%)',0,12);
+ for(let i=0;i<=4;i++){let y=Y(i*tick);line(g,L,y,R,y,'#dfebef');g.textAlign='right';g.fillText(String(i*tick),L-6,y+4)}
+ const spacing=dx*bins.length/(w<500?5:9),power=10**Math.floor(Math.log10(spacing)),inc=[1,2,2.5,5,10].find(v=>v*power>=spacing)*power;
+ g.textAlign='center';for(let v=Math.ceil(lo*dx/inc)*inc;v<hi*dx;v+=inc){let x=X(v/dx);if(x>w-17)continue;line(g,x,B,x,B+4,'#8da4b5');g.fillText(String(Math.round(v)),x,B+17)}
+ g.fillText((signed?'Velocity component':'Speed')+' (m/s)',(L+R)/2,h-5);
+ if(signed)line(g,X(0),T,X(0),B,'#a0b6c3');
+ for(let i=0;i<bins.length;i++){if(!bins[i])continue;let y=Y(100*bins[i]/n);g.fillStyle='#09898b';g.fillRect(X(i+lo)+.4,y,Math.max(.8,P-.8),B-y)}
+ if(theory){g.beginPath();for(let i=0;i<=480;i++){let a=lo+bins.length*i/480;g.lineTo(X(a),Y(100*density(a*dx/s)*dx/s))}g.strokeStyle='#be4d20';g.lineWidth=2.6;g.stroke()}
+ line(g,L,B,R,B,'#7895a6');
+ $('title').textContent=modes[mode];$('mean').textContent=n?(sum/n).toFixed(1):'—';$('rms').textContent=n?Math.sqrt(sq/n).toFixed(1):'—';$('prediction').textContent=theory?(s*Math.sqrt(mode||1)).toFixed(1):'—';
+ $('units').textContent='All values in m/s · Bin width '+dx.toFixed(1)+' m/s'+(off?' · '+off+' outside the axis range':'');
+ $('plot').setAttribute('aria-label',modes[mode]+'. '+n+' molecules. Measured mean '+$('mean').textContent+', measured RMS '+$('rms').textContent+' metres per second.');
+ $('insight').textContent=['Left and right velocities cancel in the mean. Squaring removes the sign, so the RMS stays positive.','Folding negative velocities onto the positive side doubles the density there. The most likely speed is still near zero.','A narrow ring in velocity space gets longer as speed increases. The area of the ring grows in proportion to v for a fixed small width.','For a tiny speed, all three components must be tiny at once. The volume of a thin spherical shell in velocity space grows as v².'][mode];
+}
+function render(){trace();plot();$('run').textContent=running?'Pause':n===max?'Run again':elapsed?'Resume':'▶ Start';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===mode))}
+function loop(t){
+ if(!running)return;
+ if(prev)elapsed+=Math.min(100,t-prev);prev=t;
+ const slow=elapsed<4000;
+ if(slow){let idx=elapsed<2800?0:1;if(n===0&&idx===1){save();sample()}step=Math.floor(100*(elapsed-(idx?2800:0))/(idx?1200:2800))}
+ else{if(n===1)save();let a=(elapsed-4000)/1000,target=Math.min(max,2+Math.floor(40*a+46*a*a));while(n<target){sample();save()}}
+ if(n>=max)running=false;
+ if(slow||elapsed-traceTime>=450||!running){render();traceTime=elapsed}else{plot();$('total').textContent=n.toLocaleString('en-GB')+' / 20,000'}
+ if(running)frame=requestAnimationFrame(loop)
+}
+function reset(){cancelAnimationFrame(frame);running=false;traceTime=-1000;step=n=prev=elapsed=0;walk.fill(0);render()}
+$('run').onclick=()=>{if(n===max)reset();if(!elapsed&&!n)sample();running=!running;prev=0;cancelAnimationFrame(frame);if(running)frame=requestAnimationFrame(loop);render()};
+$('reset').onclick=reset;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;render()});
+for(let id of ['gas','temp','theory'])$(id).onchange=render;
+const questions=[
+ ['Change from signed vₓ to 1D speed. Which quantity stays the same?',['Mean','RMS','Both'],1,'Squaring vₓ gives exactly the same result as squaring |vₓ|. Switch views and compare the RMS values.'],
+ ['At 300 K, switch from 1D to 3D speed. How does the RMS change?',['× 3','× √3','No change'],1,'The three independent mean squares add. Take the square root to get √3 times the 1D RMS, apart from sampling variation.'],
+ ['Heat nitrogen from 150 K to 600 K. What happens to the RMS speed?',['Doubles','Quadruples','Halves'],0,'RMS speed is proportional to √T. Try both temperatures with the same sample.'],
+ ['At the same temperature, which gas has the highest mean speed in 3D?',['Oxygen','Nitrogen','Helium'],2,'Helium has the smallest molecular mass. Equal mean kinetic energy means the lighter particles move faster on average.'],
+ ['Compare thin 3D shells at speeds v and 2v. For equal small widths, how does the available volume change?',['× 2','× 4','× 8'],1,'Shell volume is approximately 4πv² Δv. The count also depends on the Gaussian factor, which falls with speed.']
+];
+function quiz(){let [q,a,right,why]=questions[question];$('qnum').textContent=(question+1)+' / '+questions.length;$('question').textContent=q;$('feedback').textContent='';$('answers').textContent='';$('next').hidden=true;
+ a.forEach((txt,i)=>{let b=document.createElement('button');b.textContent=txt;b.onclick=()=>{for(let btn of $('answers').children)btn.setAttribute('aria-pressed',btn===b);$('feedback').textContent=i===right?'Correct. '+why:'Try again. '+['What happens to a minus sign when you square it?','Add the mean squares first.','The temperature has increased by a factor of four. Think about kinetic energy.','Which particles have the smallest mass?','Use the surface area of a sphere.'][question];$('next').hidden=i!==right;};$('answers').appendChild(b)});$('next').textContent=question===4?'Try again ↻':'Next question →'}
+$('next').onclick=()=>{question=(question+1)%questions.length;quiz()};
+function sphere(){
+ let [g,w,h]=surface('shell'),r=+$('radius').value,base=Math.min(w,h)*.15;
+ if(w<2)return;
+ g.translate(w/2,h/2);g.beginPath();g.arc(0,0,base*r,0,2*Math.PI);g.fillStyle='#16a59c33';g.fill();g.strokeStyle='#006e70';g.lineWidth=2;g.stroke();
+ g.beginPath();g.ellipse(0,0,base*r,base*r*.32,0,0,Math.PI*2);g.lineWidth=1;g.stroke();g.setLineDash([3,3]);g.beginPath();g.arc(0,0,base,0,2*Math.PI);g.strokeStyle='#a34019';g.stroke();g.setLineDash([]);line(g,0,0,base*r*.8,-base*r*.6,'#123049',2);
+ $('ratio').textContent=r.toFixed(1)+' × speed → '+Number((r*r).toFixed(2))+' × surface area'
+}
+$('radius').oninput=sphere;$('shell').closest('details').ontoggle=sphere;
+window.addEventListener('resize',()=>{render();sphere()});if(window.ResizeObserver)new ResizeObserver(render).observe($('plot'));quiz();reset();
+</script></html>
